@@ -8,7 +8,7 @@
 // true to office life, one tight line, fresh — no wifi/cat/dentist).
 // See STUDY.md for the full list and why this one won.
 
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 // The entry: the out-of-office reply attended the meeting instead —
@@ -28,3 +28,24 @@ const outFile = join(outDir, "entry.txt");
 
 mkdirSync(outDir, { recursive: true });
 writeFileSync(outFile, ENTRY + "\n", "utf8");
+
+// Read-back verification: the file on disk must be exactly the entry
+// plus one trailing newline (107 bytes: 106 entry chars + "\n"), and
+// the entry itself must stay one line of 106 characters.
+function verify(path: string): void {
+  if ([...ENTRY].length !== 106) {
+    throw new Error(`ENTRY must be 106 characters, got ${[...ENTRY].length}`);
+  }
+  if (ENTRY.includes("\n")) {
+    throw new Error("ENTRY must be a single line");
+  }
+  const data = readFileSync(path);
+  const expected = Buffer.from(ENTRY + "\n", "utf8");
+  if (data.length !== 107 || !data.equals(expected)) {
+    throw new Error(
+      `entry.txt must be 107 bytes (ENTRY + one newline), got ${data.length}`,
+    );
+  }
+}
+
+verify(outFile);
